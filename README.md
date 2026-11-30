@@ -74,3 +74,38 @@ e avalia as respostas de cada um por regras fixas.
 uv sync          # instala dependências no .venv
 uv run pytest    # testes unitários (sem rede, cliente fake)
 ```
+
+## Publicação no PyPI
+
+O workflow `.github/workflows/publish-pypi.yml` usa **Trusted Publishing**:
+o PyPI autentica o job do GitHub Actions sem exigir um token nos secrets.
+
+### Configuração manual (uma vez)
+
+1. Envie o workflow para a branch principal do repositório no GitHub.
+2. No GitHub, em **Settings → Environments → New environment**, crie o ambiente `pypi`.
+3. Entre no PyPI. Se esta for a primeira publicação do projeto, abra
+   [Publishing](https://pypi.org/manage/account/publishing/) e adicione um *pending publisher*.
+   Se o projeto já existir na sua conta, abra **Manage → Publishing** na página do projeto.
+   Cadastre o publisher **GitHub** com os valores abaixo:
+
+   | Campo | Valor |
+   |---|---|
+   | PyPI Project Name (primeira publicação) | `llm-quality-gate` |
+   | Owner | `andreandradecosta` |
+   | Repository name | `llm-quality-gate` |
+   | Workflow name (nome do arquivo) | `publish-pypi.yml` |
+   | Environment name | `pypi` |
+
+### A cada versão
+
+1. Escolha uma versão ainda não publicada no PyPI. Para a primeira release,
+   a versão atual é `0.1.0`. Para alterá-la, execute `uv version NOVA_VERSAO`
+   e envie as alterações de `pyproject.toml` e `uv.lock` ao GitHub.
+2. No GitHub, em **Releases → Draft a new release**, selecione ou crie a tag
+   `v<VERSÃO>` (por exemplo, `v0.1.0`) no commit que contém essa versão e o
+   workflow. Clique em **Publish release**. Apenas criar a tag não dispara a publicação.
+3. Acompanhe **Actions → Publicar no PyPI**. O workflow confere a tag, executa
+   os testes, gera o wheel e o sdist e publica ambos no
+   [PyPI](https://pypi.org/project/llm-quality-gate/). Se o ambiente `pypi`
+   exigir aprovação, aprove o job de publicação no GitHub.

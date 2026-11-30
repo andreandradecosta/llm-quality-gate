@@ -1,0 +1,53 @@
+name: Publicar no PyPI
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.13.7'
+      - name: Conferir versão da release
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          expected="v$(uv version --short)"
+          if [[ "$RELEASE_TAG" != "$expected" ]]; then
+            echo "Tag esperada: $expected; tag da release: $RELEASE_TAG" >&2
+            exit 1
+          fi
+      - name: Executar testes
+        run: uv run --locked pytest
+      - name: Gerar sdist e wheel
+        run: uv build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distribuicoes
+          path: |
+            dist/*.tar.gz
+            dist/*.whl
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/llm-quality-gate/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distribuicoes
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
