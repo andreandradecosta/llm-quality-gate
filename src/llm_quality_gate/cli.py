@@ -3,6 +3,10 @@
 Uso:
     llm-quality-gate --base-url http://localhost:8000/v1
 
+Autenticação (se o endpoint exigir):
+    API_KEY=segredo llm-quality-gate --base-url https://exemplo.com/v1
+    # ou defina API_KEY (ou OPENAI_API_KEY) no ambiente ou no .env atual
+
 Exit code 0 se todos os modelos passarem, 1 se houver reprovação, 2 em erro de descoberta.
 """
 
@@ -25,7 +29,11 @@ from llm_quality_gate.checks import ALL_CHECKS, ChatClient, CheckResult
 from llm_quality_gate.client import OpenAICompatClient, list_models
 
 app = typer.Typer(
-    help="Smoke test semântico para endpoints de LLM OpenAI-compatíveis.",
+    help=(
+        "Smoke test semântico para endpoints de LLM OpenAI-compatíveis. "
+        "Autenticação: variável de ambiente API_KEY (ou OPENAI_API_KEY) "
+        "ou arquivo .env no diretório atual."
+    ),
     pretty_exceptions_show_locals=False,
 )
 console = Console()
@@ -108,7 +116,14 @@ def run(
                            help="Exibe a versão instalada e sai.")
     ] = False,
 ) -> None:
-    """Executa a bateria de testes contra o endpoint informado."""
+    """Executa a bateria de testes contra o endpoint informado.
+
+    Se o endpoint exigir autenticação, informe a chave pela variável de
+    ambiente API_KEY (ou o alias OPENAI_API_KEY) ou pelo arquivo .env no
+    diretório atual. O ambiente tem precedência sobre o arquivo, e em cada
+    fonte API_KEY tem precedência sobre OPENAI_API_KEY. Sem chave
+    configurada, as requisições usam "not-needed".
+    """
     base_url = base_url.rstrip("/")
     if not base_url.endswith("/v1"):
         base_url += "/v1"
