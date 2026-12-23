@@ -98,6 +98,46 @@ def test_cli_pass_shows_summary_without_writing_files(
     assert not list(tmp_path.iterdir())
 
 
+def test_cli_accepts_positional_base_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, Any] = {}
+
+    def _factory(**kwargs: Any) -> _StubClient:
+        captured.update(kwargs)
+        return _StubClient(_GOOD_RESPONSES)
+
+    monkeypatch.setattr("llm_quality_gate.cli.OpenAICompatClient", _factory)
+
+    result = runner.invoke(
+        app, ["http://localhost:8000/", "--model", "demo-model"]
+    )
+
+    assert result.exit_code == 0
+    assert captured["base_url"] == "http://localhost:8000/v1"
+
+
+def test_cli_requires_base_url() -> None:
+    result = runner.invoke(app, [])
+
+    assert result.exit_code == 2
+    assert "Informe o endpoint como argumento posicional" in result.output
+
+
+def test_cli_rejects_duplicate_base_url() -> None:
+    result = runner.invoke(
+        app, ["http://localhost:8000", "--base-url", "http://other:8000"]
+    )
+
+    assert result.exit_code == 2
+    assert "não ambos" in result.output
+
+
+def test_version_does_not_require_base_url() -> None:
+    result = runner.invoke(app, ["--version"])
+
+    assert result.exit_code == 0
+    assert result.output.startswith("llm-quality-gate ")
+
+
 def test_cli_fail_and_min_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     bad_responses = {**_GOOD_RESPONSES, "Say hello": "[/INST] Hello!"}
     monkeypatch.setattr(

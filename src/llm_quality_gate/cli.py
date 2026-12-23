@@ -1,10 +1,10 @@
 """CLI do llm-quality-gate.
 
 Uso:
-    llm-quality-gate --base-url http://localhost:8000/v1
+    llm-quality-gate http://localhost:8000/v1
 
 Autenticação (se o endpoint exigir):
-    API_KEY=segredo llm-quality-gate --base-url https://exemplo.com/v1
+    API_KEY=segredo llm-quality-gate https://exemplo.com/v1
     # ou defina API_KEY (ou OPENAI_API_KEY) no ambiente ou no .env atual
 
 Exit code 0 se todos os modelos passarem, 1 se houver reprovação, 2 em erro de descoberta.
@@ -92,8 +92,16 @@ def _show_version(value: bool) -> None:
 @app.command()
 def run(
     base_url: Annotated[
-        str, typer.Option(help="URL base do endpoint (ex.: http://localhost:8000/v1)")
-    ],
+        Optional[str],
+        typer.Argument(help="URL base do endpoint (ex.: http://localhost:8000/v1)"),
+    ] = None,
+    base_url_option: Annotated[
+        Optional[str],
+        typer.Option(
+            "--base-url",
+            help="URL base do endpoint (alternativa ao argumento BASE_URL)",
+        ),
+    ] = None,
     model: Annotated[Optional[str], typer.Option(help="Testa somente este modelo")] = None,
     timeout: Annotated[float, typer.Option(help="Timeout por requisição (s)")] = 60.0,
     min_pass: Annotated[
@@ -124,6 +132,18 @@ def run(
     fonte API_KEY tem precedência sobre OPENAI_API_KEY. Sem chave
     configurada, as requisições usam "not-needed".
     """
+    if base_url is not None and base_url_option is not None:
+        raise typer.BadParameter(
+            "Informe o endpoint como argumento posicional ou com --base-url, não ambos.",
+            param_hint="--base-url",
+        )
+    if base_url is None:
+        base_url = base_url_option
+    if base_url is None:
+        raise typer.BadParameter(
+            "Informe o endpoint como argumento posicional ou com --base-url.",
+            param_hint="BASE_URL",
+        )
     base_url = base_url.rstrip("/")
     if not base_url.endswith("/v1"):
         base_url += "/v1"

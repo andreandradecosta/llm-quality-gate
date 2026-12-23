@@ -7,22 +7,23 @@ OpenAI-compatível (vLLM, Ollama, llama.cpp, TGI, LM Studio) está
 ## Uso
 
 ```bash
-uv run llm-quality-gate --base-url http://localhost:8000
+uv run llm-quality-gate http://localhost:8000
 ```
 
 ```bash
 # A partir de outro diretório, substitua o caminho pelo do seu clone local:
-uv run --project /caminho/para/llm-quality-gate llm-quality-gate --base-url http://localhost:8000/v1
+uv run --project /caminho/para/llm-quality-gate llm-quality-gate http://localhost:8000/v1
 ```
 
 O CLI consulta `/v1/models`, testa cada modelo em sequência e exibe os resultados e o resumo somente no terminal.
-A URL pode ser informada com ou sem `/v1`. Para repetir a bateria em apenas
-um modelo, acrescente `--model meu-modelo`.
+A URL pode ser informada com ou sem `/v1`. A opção `--base-url URL` continua
+disponível como alternativa ao argumento posicional. Para repetir a bateria em
+apenas um modelo, acrescente `--model meu-modelo`.
 
 - Exit code `0`: todos os modelos atingiram o mínimo exigido.
 - Exit code `1`: pelo menos um modelo ficou abaixo do mínimo.
 - Exit code `2`: erro de uso ou de descoberta (inclui listagem vazia ou inválida).
-- `--version`: exibe a versão instalada e sai, sem exigir `--base-url`.
+- `--version`: exibe a versão instalada e sai, sem exigir o endpoint.
 - `--timeout SEGUNDOS`: timeout por requisição (padrão: `60.0`).
 - `--no-thinking`: desliga o modo reasoning/thinking (tenta `reasoning_effort="none"` e faz fallback para `chat_template_kwargs.enable_thinking=False`).
 - `--min-pass N`: define o mínimo de testes aprovados por modelo (de 1 a 6). Com `0` ou sem a opção, os seis testes devem passar.
@@ -65,8 +66,8 @@ tokens de `reasoning_content` antes de responder.
 
 **Lacuna identificada:** as ferramentas simples não validam semântica; as
 que validam semântica não são simples. Este projeto preenche o meio-termo:
-um "curl semântico" — CLI única que recebe `--base-url`, descobre os modelos
-e avalia as respostas de cada um por regras fixas.
+um "curl semântico" — CLI única que recebe a URL do endpoint, descobre os
+modelos e avalia as respostas de cada um por regras fixas.
 
 ## Desenvolvimento
 
