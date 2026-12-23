@@ -1,6 +1,6 @@
 [project]
 name = "llm-quality-gate"
-version = "0.2.0"
+version = "0.2.1"
 description = "Smoke test semântico para LLMs self-hosted em endpoints OpenAI-compatíveis"
 authors = [
     { name = "Andre Andrade Costa", email = "andrecosta@petrobras.com.br" }
