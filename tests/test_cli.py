@@ -9,7 +9,12 @@ import pytest
 from typer.testing import CliRunner
 
 from llm_quality_gate.checks import ALL_CHECKS, CheckResult
-from llm_quality_gate.cli import _render_table, _run_checks, app
+from llm_quality_gate.cli import (
+    _CHECK_SUMMARIES,
+    _render_table,
+    _run_checks,
+    app,
+)
 
 runner = CliRunner()
 
@@ -136,6 +141,43 @@ def test_version_does_not_require_base_url() -> None:
 
     assert result.exit_code == 0
     assert result.output.startswith("llm-quality-gate ")
+
+
+def test_check_summaries_cover_all_checks() -> None:
+    check_names = {
+        check.__name__.removeprefix("check_")
+        for check in ALL_CHECKS
+    }
+    assert set(_CHECK_SUMMARIES) == check_names
+
+
+def test_help_mentions_help_all_without_detailed_checks() -> None:
+    result = runner.invoke(app, ["--help"])
+
+    assert result.exit_code == 0
+    assert "--help-all" in result.output
+    assert "Testes executados por modelo" not in result.output
+
+
+def test_help_all_shows_checks_without_contacting_endpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def _unexpected_call(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("help-all não deve consultar o endpoint")
+
+    monkeypatch.setattr("llm_quality_gate.cli.list_models", _unexpected_call)
+    monkeypatch.setattr("llm_quality_gate.cli.OpenAICompatClient", _unexpected_call)
+
+    result = runner.invoke(app, ["--help-all"])
+
+    assert result.exit_code == 0, result.output
+    assert "Usage:" in result.output
+    assert "Testes executados por modelo" in result.output
+    for check in ALL_CHECKS:
+        assert check.__name__.removeprefix("check_") in result.output
+    assert "temperature=0" in result.output
+    assert "256 tokens" in result.output
+    assert "1024 tokens" in result.output
 
 
 def test_cli_fail_and_min_pass(monkeypatch: pytest.MonkeyPatch) -> None:

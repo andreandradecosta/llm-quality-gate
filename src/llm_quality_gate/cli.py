@@ -39,6 +39,33 @@ app = typer.Typer(
 console = Console()
 err_console = Console(stderr=True)
 
+_CHECK_SUMMARIES: dict[str, tuple[str, str]] = {
+    "known_fact": (
+        "Pergunta a capital da França; resposta em uma palavra.",
+        "A resposta contém 'paris' como palavra.",
+    ),
+    "arithmetic": (
+        "Solicita o cálculo de 17 + 25.",
+        "A resposta contém 42 como número isolado.",
+    ),
+    "json_output": (
+        "Solicita um JSON com name/age de Alice, 30.",
+        "Objeto com name Alice e age inteiro 30; tolera blocos Markdown.",
+    ),
+    "instruction_following": (
+        "Solicita exatamente ALPHA BRAVO CHARLIE.",
+        "Normaliza espaços e aceita '.' ou '!' ao final; rejeita texto adicional.",
+    ),
+    "no_repetition_loop": (
+        "Solicita um parágrafo de 3–4 frases sobre o céu azul.",
+        "Exige ao menos 10 palavras e nenhum 8-grama repetido.",
+    ),
+    "chat_template": (
+        "Solicita uma saudação em uma frase curta.",
+        "Exige resposta não vazia e sem tokens especiais conhecidos.",
+    ),
+}
+
 
 @dataclass
 class ModelSummary:
@@ -83,10 +110,40 @@ def _render_table(results: list[CheckResult]) -> None:
     console.print(table)
 
 
+def _render_check_summaries() -> None:
+    table = Table(title="Testes executados por modelo")
+    table.add_column("Teste", style="bold")
+    table.add_column("Prompt (resumo)", overflow="fold")
+    table.add_column("Validação", overflow="fold")
+    for check in ALL_CHECKS:
+        name = check.__name__.removeprefix("check_")
+        prompt, validation = _CHECK_SUMMARIES[name]
+        table.add_row(name, prompt, validation)
+    console.print()
+    console.print(table)
+    console.print(
+        "Todos usam temperature=0 e validação determinística, sem outro LLM como juiz."
+    )
+    console.print(
+        "Limite de geração: 256 tokens; no_repetition_loop: 1024 tokens."
+    )
+
+
 def _show_version(value: bool) -> None:
     if value:
         typer.echo(f"llm-quality-gate {version('llm-quality-gate')}")
         raise typer.Exit()
+
+
+def _show_help_all(ctx: typer.Context, value: bool) -> None:
+    if not value or ctx.resilient_parsing:
+        return
+    formatter = ctx.make_formatter()
+    ctx.command.format_help(ctx, formatter)
+    # Com Rich, format_help escreve diretamente no console; sem Rich, usa o buffer.
+    typer.echo(formatter.getvalue(), nl=False)
+    _render_check_summaries()
+    raise typer.Exit()
 
 
 @app.command()
@@ -117,6 +174,15 @@ def run(
         typer.Option(
             "--no-thinking",
             help="Desliga o modo reasoning/thinking (ex.: modelos Qwen3)",
+        ),
+    ] = False,
+    show_help_all: Annotated[
+        bool,
+        typer.Option(
+            "--help-all",
+            callback=_show_help_all,
+            is_eager=True,
+            help="Exibe a ajuda completa, incluindo o resumo dos testes, e sai.",
         ),
     ] = False,
     show_version: Annotated[

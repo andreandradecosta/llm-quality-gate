@@ -24,6 +24,7 @@ apenas um modelo, acrescente `--model meu-modelo`.
 - Exit code `1`: pelo menos um modelo ficou abaixo do mínimo.
 - Exit code `2`: erro de uso ou de descoberta (inclui listagem vazia ou inválida).
 - `--version`: exibe a versão instalada e sai, sem exigir o endpoint.
+- `--help-all`: exibe a ajuda completa e o resumo dos testes, sem exigir o endpoint ou fazer requisições.
 - `--timeout SEGUNDOS`: timeout por requisição (padrão: `60.0`).
 - `--no-thinking`: desliga o modo reasoning/thinking (tenta `reasoning_effort="none"` e faz fallback para `chat_template_kwargs.enable_thinking=False`).
 - `--min-pass N`: define o mínimo de testes aprovados por modelo (de 1 a 6). Com `0` ou sem a opção, os seis testes devem passar.
@@ -38,6 +39,8 @@ cp .env.example .env   # preencha API_KEY no arquivo
 ```
 
 ## O que é testado
+
+Esse resumo também está disponível no terminal com `llm-quality-gate --help-all`.
 
 | Teste | Prompt (resumo) | Validação | O que detecta |
 |---|---|---|---|
