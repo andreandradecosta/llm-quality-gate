@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from rich.text import Text
 from typer.testing import CliRunner
 
 from llm_quality_gate.checks import ALL_CHECKS, CheckResult
@@ -17,6 +18,11 @@ from llm_quality_gate.cli import (
 )
 
 runner = CliRunner()
+
+
+def _plain_output(output: str) -> str:
+    return Text.from_ansi(output).plain
+
 
 _GOOD_RESPONSES: dict[str, str] = {
     "capital of France": "Paris",
@@ -97,9 +103,10 @@ def test_cli_pass_shows_summary_without_writing_files(
         env={"OPENAI_API_KEY": "secret-from-env"},
     )
 
+    output = _plain_output(result.output)
     assert result.exit_code == 0
     assert captured["api_key"] == "secret-from-env"
-    assert f"PASS: demo-model ({len(ALL_CHECKS)}/{len(ALL_CHECKS)} testes)" in result.output
+    assert f"PASS: demo-model ({len(ALL_CHECKS)}/{len(ALL_CHECKS)} testes)" in output
     assert not list(tmp_path.iterdir())
 
 
@@ -124,7 +131,7 @@ def test_cli_requires_base_url() -> None:
     result = runner.invoke(app, [])
 
     assert result.exit_code == 2
-    assert "Informe o endpoint como argumento posicional" in result.output
+    assert "Informe o endpoint como argumento posicional" in _plain_output(result.output)
 
 
 def test_cli_rejects_duplicate_base_url() -> None:
@@ -133,14 +140,14 @@ def test_cli_rejects_duplicate_base_url() -> None:
     )
 
     assert result.exit_code == 2
-    assert "não ambos" in result.output
+    assert "não ambos" in _plain_output(result.output)
 
 
 def test_version_does_not_require_base_url() -> None:
     result = runner.invoke(app, ["--version"])
 
     assert result.exit_code == 0
-    assert result.output.startswith("llm-quality-gate ")
+    assert _plain_output(result.output).startswith("llm-quality-gate ")
 
 
 def test_check_summaries_cover_all_checks() -> None:
@@ -153,10 +160,11 @@ def test_check_summaries_cover_all_checks() -> None:
 
 def test_help_mentions_help_all_without_detailed_checks() -> None:
     result = runner.invoke(app, ["--help"])
+    output = _plain_output(result.output)
 
     assert result.exit_code == 0
-    assert "--help-all" in result.output
-    assert "Testes executados por modelo" not in result.output
+    assert "--help-all" in output
+    assert "Testes executados por modelo" not in output
 
 
 def test_help_all_shows_checks_without_contacting_endpoint(
@@ -169,15 +177,16 @@ def test_help_all_shows_checks_without_contacting_endpoint(
     monkeypatch.setattr("llm_quality_gate.cli.OpenAICompatClient", _unexpected_call)
 
     result = runner.invoke(app, ["--help-all"])
+    output = _plain_output(result.output)
 
     assert result.exit_code == 0, result.output
-    assert "Usage:" in result.output
-    assert "Testes executados por modelo" in result.output
+    assert "Usage:" in output
+    assert "Testes executados por modelo" in output
     for check in ALL_CHECKS:
-        assert check.__name__.removeprefix("check_") in result.output
-    assert "temperature=0" in result.output
-    assert "256 tokens" in result.output
-    assert "1024 tokens" in result.output
+        assert check.__name__.removeprefix("check_") in output
+    assert "temperature=0" in output
+    assert "256 tokens" in output
+    assert "1024 tokens" in output
 
 
 def test_cli_fail_and_min_pass(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -260,8 +269,9 @@ def test_endpoint_tests_every_model(
     monkeypatch.setattr("llm_quality_gate.cli.OpenAICompatClient", client)
     args = ["--base-url", "http://local/", "--timeout", "5", "--no-thinking"]
     result = runner.invoke(app, args)
+    output = _plain_output(result.output)
     assert result.exit_code == 1
-    assert f"FAIL: {ids[0]}" in result.output and f"PASS: {ids[1]}" in result.output
+    assert f"FAIL: {ids[0]}" in output and f"PASS: {ids[1]}" in output
     assert list(tmp_path.iterdir()) == [tmp_path / ".env"]
 
 
@@ -272,10 +282,10 @@ def test_cli_discovery_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("llm_quality_gate.cli.list_models", discover)
     result = runner.invoke(app, ["--base-url", "http://local/v1/"])
     assert result.exit_code == 2
-    assert "http://local/v1/models: nenhum modelo encontrado" in result.output
+    assert "http://local/v1/models: nenhum modelo encontrado" in _plain_output(result.output)
 
 
 def test_cli_rejects_api_key_option() -> None:
     result = runner.invoke(app, ["--base-url", "http://local", "--api-key", "unused"])
     assert result.exit_code == 2
-    assert "No such option" in result.output
+    assert "No such option" in _plain_output(result.output)
